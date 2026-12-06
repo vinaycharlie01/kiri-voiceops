@@ -8,9 +8,16 @@ container data, phones the owner, talks with them in Kannada, English or
 both, and fixes the problem only with their explicit approval. Then it
 proves the fix worked.
 
-```
-DOCKER FAILURE → INVESTIGATION → OUTBOUND CALL → LIVE CONVERSATION
-              → OWNER APPROVAL → DOCKER RECOVERY → VERIFICATION
+```mermaid
+flowchart LR
+    A["🐳 Docker failure"] --> B["🔍 Investigation"]
+    B --> C["📞 Outbound call"]
+    C --> D["🎙️ Live conversation"]
+    D --> E{"✅ Owner approval"}
+    E -- "yes / PIN" --> F["🔄 Docker recovery"]
+    E -. "no / unclear" .-> D
+    F --> G["✔️ Verification"]
+    G -- "result spoken" --> D
 ```
 
 Everything is Rust: the agent, the Docker client, the Gemini and Twilio
@@ -29,28 +36,47 @@ Screenshots of the app on Linux against a real Docker engine during the demo fai
 VoiceOps extends Kai's existing hexagonal architecture. The architecture
 tests in `crates/testkit/tests/architecture.rs` enforce the layering.
 
-```
-                 driving adapters                      driven adapters
-  ┌──────────────────────────────┐        ┌──────────────────────────────────┐
-  │ kai-ui (GPUI)  Dashboard,    │        │ kai-adapter-kiri   Docker Engine │
-  │   Voice, Phone, Incidents    │        │   API: events, inspect, logs,    │
-  │ kai-adapter-twilio server    │        │   stats, start/stop/restart      │
-  │   /twilio/status (signed)    │        │ kai-adapter-gemini Gemini Live   │
-  │   /twilio/media  (WebSocket) │        │ kai-adapter-twilio Calls REST    │
-  └──────────────┬───────────────┘        │ kai-adapter-audio  mic/speakers  │
-                 │ PhoneCallGateway        │ kai-adapter-sqlite history/audit │
-                 ▼                         └──────────────▲───────────────────┘
-  ┌────────────────────────────────────────────────────────┴───────────────────┐
-  │ kai-application::voiceops  (std only)                                       │
-  │  detection → investigation → phone notifier ─┐                              │
-  │  conversation (ONE agent for desktop + phone) ├─ tools ─ safety guard ─ executor │
-  │  desktop voice ──────────────────────────────┘   (approvals, restrictions,   │
-  │                                                    verification, audit)       │
-  └────────────────────────────────────────────────────────────────────────────┘
-  ┌────────────────────────────────────────────────────────────────────────────┐
-  │ kai-domain::voiceops  (std only): Incident, ApprovalRequest, Restriction,   │
-  │  CallRecord, AuditEvent, AudioChunk, ToolSpec/ToolValue, ports               │
-  └────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph Driving["Driving adapters (inbound)"]
+        UI["Web dashboard (server)<br/>Dashboard · Voice · Phone · Incidents"]
+        TWIN["kai-adapter-twilio<br/>/twilio/status (signed)<br/>/twilio/media (WebSocket)"]
+        AST_IN["kai-adapter-asterisk<br/>AudioSocket listener"]
+    end
+
+    subgraph App["kai-application::voiceops (std only)"]
+        DET["Detection"] --> INV["Investigation"] --> NOTIFY["Phone notifier"]
+        CONV["Conversation agent<br/>one agent for desktop + phone"]
+        TOOLS["Tools"]
+        GUARD{"Safety guard<br/>approvals · restrictions · roles · PIN"}
+        EXEC["Executor<br/>execute + verify"]
+        CONV --> TOOLS --> GUARD --> EXEC
+    end
+
+    subgraph Domain["kai-domain::voiceops (std only)"]
+        ENT["Incident · ApprovalRequest · Restriction<br/>CallRecord · AuditEvent · AudioChunk<br/>ToolSpec / ToolValue"]
+        PORTS["Ports (traits)"]
+    end
+
+    subgraph Driven["Driven adapters (outbound)"]
+        DOCK["kai-adapter-kiri<br/>Docker Engine API<br/>events · inspect · logs · stats<br/>start / stop / restart"]
+        GEM["kai-adapter-gemini<br/>Gemini Live"]
+        TWOUT["kai-adapter-twilio<br/>Calls REST"]
+        ASTOUT["kai-adapter-asterisk<br/>ARI (originate calls)"]
+        SQL[("kai-adapter-sqlite<br/>history · audit")]
+    end
+
+    UI --> CONV
+    TWIN -- "PhoneCallGateway" --> CONV
+    AST_IN --> CONV
+    App --> Domain
+    PORTS -. "implemented by" .-> Driven
+    DET -. "events" .- DOCK
+    EXEC --> DOCK
+    CONV <--> GEM
+    NOTIFY --> TWOUT
+    NOTIFY --> ASTOUT
+    EXEC -.-> SQL
 ```
 
 | Layer | Where | What |
@@ -230,10 +256,11 @@ Kiri can call a softphone app instead of a phone number, through an
 Asterisk PBX running in a container. It costs nothing and needs no account.
 The phone and the computer must be on the same network (Wi-Fi or hotspot).
 
-```
-Kiri ──ARI (HTTP)──▶ Asterisk ──SIP/RTP──▶ Linphone on your phone
-  ▲                     │
-  └──── AudioSocket ────┘  call audio, 8 kHz signed linear, both ways
+```mermaid
+flowchart LR
+    K["🦀 Kiri"] -- "ARI (HTTP)<br/>originate call" --> A["☎️ Asterisk"]
+    A -- "SIP / RTP" --> L["📱 Linphone on your phone"]
+    A <-- "AudioSocket<br/>8 kHz signed linear, both ways" --> K
 ```
 
 Kiri originates the call through ARI and follows the channel's state. When
