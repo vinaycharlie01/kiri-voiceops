@@ -1,0 +1,16 @@
+[package]
+name = "kai-adapter-gemini"
+description = "Kai's driven adapter for Google's Gemini Live API: the VoiceModel port (real-time audio, transcription, tool calls, session resumption) over the gemini-live crate."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+kai-domain.workspace = true
+gemini-live = "=0.1.9"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros"] }
+
+[lints]
+workspace = true

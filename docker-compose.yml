@@ -1,0 +1,58 @@
+# Kiri VoiceOps: everything in one command.
+#
+#   cp .env.example .env      # fill in GEMINI_API_KEY, EXTERNAL_IP, passwords…
+#   docker compose up -d --build
+#
+#   server     the agent + web dashboard   → http://localhost:8080
+#   asterisk   phone server: your softphone (Linphone) registers to it
+#   postgres, payment-service, inventory-service: the demo it watches
+#
+# Trigger the demo failure:  docker compose exec server kiri-demo trigger
+name: kiri-voiceops
+
+include:
+  - deploy/demo/docker-compose.yml
+
+services:
+  server:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      KIRI_TELEPHONY: asterisk
+      KIRI_ASTERISK_ARI_URL: http://asterisk:8088
+      KIRI_ASTERISK_ARI_USER: kiri
+      KIRI_ASTERISK_ARI_PASSWORD: ${ASTERISK_ARI_PASSWORD:?set ASTERISK_ARI_PASSWORD in .env}
+      KIRI_ASTERISK_AUDIOSOCKET_LISTEN: 0.0.0.0:9092
+      KIRI_ASTERISK_AUDIOSOCKET_TARGET: server:9092
+      KIRI_DEMO_PROJECT: kiri-voiceops
+      # Kiri does not watch itself.
+      KIRI_IGNORED_CONTAINERS: kiri-voiceops-server,kiri-voiceops-asterisk
+      KIRI_DEMO_DIR: /demo
+      # Published on this computer only (127.0.0.1). To open it to your
+      # network, set KIRI_WEB_PASSWORD and drop "127.0.0.1:" below.
+      KIRI_WEB_LOCAL_ONLY: "${KIRI_WEB_LOCAL_ONLY:-true}"
+    ports:
+      - "127.0.0.1:${KIRI_WEB_PORT:-8080}:8080"
+    volumes:
+      # The agent watches and (with your approval) restarts containers here.
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+      - voiceops-data:/data
+      - ./deploy/demo:/demo
+    depends_on:
+      - asterisk
+
+  asterisk:
+    build: deploy/asterisk
+    restart: unless-stopped
+    environment:
+      EXTERNAL_IP: ${EXTERNAL_IP:?set EXTERNAL_IP in .env (this computer's IP on your Wi-Fi)}
+      SIP_PASSWORD: ${SIP_PASSWORD:?set SIP_PASSWORD in .env}
+      ARI_PASSWORD: ${ASTERISK_ARI_PASSWORD}
+    ports:
+      - "5060:5060/udp"
+      - "5060:5060/tcp"
+      - "10000-10019:10000-10019/udp"
+
+volumes:
+  voiceops-data:

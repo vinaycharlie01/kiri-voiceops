@@ -1,0 +1,25 @@
+[package]
+name = "kiri-voiceops-server"
+description = "Kiri VoiceOps as a service: the headless agent (detection, investigation, calls, approvals) and its web dashboard, rendered in Rust. A composition root, like the desktop app."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "kiri-voiceops-server"
+path = "src/main.rs"
+
+[dependencies]
+kai-domain.workspace = true
+kai-application.workspace = true
+kai-adapter-kiri.workspace = true
+kiri-voiceops-bootstrap.workspace = true
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query", "form", "original-uri", "ws"] }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "signal"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "kai-adapter-asterisk"
+description = "Kai's telephony adapter for a self-hosted Asterisk PBX: outbound calls through ARI (Telephony port) and call audio over AudioSocket (signed-linear 8 kHz) driving the PhoneCallGateway port."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+kai-domain.workspace = true
+getrandom = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "io-util"] }
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

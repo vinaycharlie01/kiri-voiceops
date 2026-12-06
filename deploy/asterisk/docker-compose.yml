@@ -1,0 +1,13 @@
+# Asterisk for Kiri VoiceOps. Settings: ~/.kiri/asterisk.env
+#   EXTERNAL_IP=<this computer's Wi-Fi IP>  SIP_PASSWORD=…  ARI_PASSWORD=…
+name: kiri-asterisk
+services:
+  asterisk:
+    build: .
+    restart: unless-stopped
+    env_file: ${HOME}/.kiri/asterisk.env
+    ports:
+      - "5060:5060/udp"
+      - "5060:5060/tcp"
+      - "127.0.0.1:8088:8088"
+      - "10000-10019:10000-10019/udp"

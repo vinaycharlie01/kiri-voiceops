@@ -1,0 +1,8 @@
+/target
+*.db
+*.db-*
+# Credentials: never commit real settings
+*.env
+!*.env.example
+deploy/demo/control/*
+!deploy/demo/control/.gitignore

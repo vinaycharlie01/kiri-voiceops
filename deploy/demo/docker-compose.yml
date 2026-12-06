@@ -1,0 +1,60 @@
+# Kiri VoiceOps demo: three services, one controllable failure.
+#
+#   docker compose -p kiri-demo up -d
+#   cargo run -p kai-desktop --bin kiri-demo -- trigger   # payment-service starts crash-looping
+#   cargo run -p kai-desktop --bin kiri-demo -- restore   # reset after the demo
+#
+# The failure is real: payment-service logs a database timeout and exits 1,
+# Docker restarts it (on-failure, at most 4 times) and then gives up, so it
+# stays down until someone restarts it: Kiri, with the owner's approval.
+# PostgreSQL stays healthy throughout.
+name: kiri-demo
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: demo-only-password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d payments"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  payment-service:
+    image: busybox:1.36
+    command: ["sh", "/app/payment-service.sh"]
+    volumes:
+      - ./services:/app:ro
+      - ./control:/control
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 2s
+      retries: 2
+      start_period: 3s
+    restart: on-failure:4
+
+  inventory-service:
+    image: busybox:1.36
+    command: ["sh", "/app/inventory-service.sh"]
+    volumes:
+      - ./services:/app:ro
+    # Calls payment-service: Kiri reports it as affected when payment fails.
+    depends_on:
+      payment-service:
+        condition: service_started
+    shm_size: 256m
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8081/health"]
+      interval: 5s
+      timeout: 2s
+      retries: 2
+    restart: unless-stopped

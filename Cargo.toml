@@ -1,0 +1,53 @@
+# Kiri VoiceOps: a voice-first operations agent, in hexagonal layers.
+#
+#   crates/domain        entities, rules, ports (std only)
+#   crates/application   use cases driving the ports
+#   crates/adapters/*    port implementations (Docker, Gemini Live, Twilio,
+#                        Asterisk, SQLite)
+#   crates/bootstrap     composition: settings → adapters → service
+#   crates/server        the agent as a service, with its web dashboard
+#   crates/demo-cli      controls the demo's failure
+#
+# The user interface is the server's web dashboard, rendered in Rust, so
+# the whole system builds and deploys anywhere (a cloud VM, a container).
+[workspace]
+resolver = "3"
+members = [
+    "crates/domain",
+    "crates/application",
+    "crates/testkit",
+    "crates/adapters/*",
+    "crates/bootstrap",
+    "crates/server",
+    "crates/demo-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+kai-domain = { path = "crates/domain" }
+kai-application = { path = "crates/application" }
+kai-testkit = { path = "crates/testkit" }
+kai-adapter-kiri = { path = "crates/adapters/docker" }
+kai-adapter-gemini = { path = "crates/adapters/gemini" }
+kai-adapter-twilio = { path = "crates/adapters/twilio" }
+kai-adapter-asterisk = { path = "crates/adapters/asterisk" }
+kai-adapter-sqlite = { path = "crates/adapters/sqlite" }
+kiri-voiceops-bootstrap = { path = "crates/bootstrap" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

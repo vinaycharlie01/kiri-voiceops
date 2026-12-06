@@ -1,0 +1,22 @@
+[package]
+name = "kai-adapter-twilio"
+description = "Kai's telephony adapter for Twilio Voice: outbound calls (Telephony port), signed status callbacks and bidirectional Media Streams (μ-law 8 kHz) driving the PhoneCallGateway port."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+kai-domain.workspace = true
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws", "query", "original-uri"] }
+base64 = "0.22"
+form_urlencoded = "1"
+getrandom = "0.3"
+hmac = "0.12"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+serde_json = "1"
+sha1 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros"] }
+
+[lints]
+workspace = true

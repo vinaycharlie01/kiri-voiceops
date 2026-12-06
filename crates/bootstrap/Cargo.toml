@@ -1,0 +1,19 @@
+[package]
+name = "kiri-voiceops-bootstrap"
+description = "Composition of Kiri VoiceOps: reads its settings and wires the adapters (Docker, Gemini Live, Twilio or Asterisk, SQLite) into the application's VoiceOps service. Shared by the server and the desktop app."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+kai-domain.workspace = true
+kai-application.workspace = true
+kai-adapter-kiri.workspace = true
+kai-adapter-gemini.workspace = true
+kai-adapter-twilio.workspace = true
+kai-adapter-asterisk.workspace = true
+kai-adapter-sqlite.workspace = true
+
+[lints]
+workspace = true

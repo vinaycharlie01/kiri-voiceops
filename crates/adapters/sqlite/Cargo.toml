@@ -1,0 +1,15 @@
+[package]
+name = "kai-adapter-sqlite"
+description = "Kai's durable VoiceOps history: incidents, calls, approvals, restrictions and the audit trail (VoiceOpsStore port) in SQLite."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+kai-domain.workspace = true
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde_json = "1"
+
+[lints]
+workspace = true
