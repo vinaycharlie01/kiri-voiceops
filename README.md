@@ -8,10 +8,55 @@ Kiri VoiceOps is a voice-first operations agent written in Rust.
 3. It phones the on-call engineer and talks with them in Kannada, English or both, including when they interrupt mid-sentence.
 4. It fixes the problem only with their explicit approval, then verifies the fix.
 
+## Architecture flow
+
+```mermaid
+flowchart TD
+    subgraph Docker["🐳 Docker host"]
+        C["Containers<br/>(payment, inventory, postgres…)"]
+        API["Docker Engine API<br/>events · inspect · logs · stats"]
+        C --> API
+    end
+
+    subgraph Kiri["🦀 Kiri VoiceOps server (Rust)"]
+        DET["1 · Detect<br/>crash loop · OOM · unhealthy<br/>WARNING / CRITICAL incident"]
+        INV["2 · Investigate<br/>logs (secrets redacted), stats,<br/>dependencies → facts vs hypotheses"]
+        POL{"3 · Call policy<br/>severity · cooldown · attempts"}
+        CONV["4 · Conversation agent<br/>one agent for phone + browser"]
+        GUARD{"5 · Safety guard<br/>role · restrictions · state<br/>read-back + approval / PIN"}
+        EXEC["6 · Execute<br/>restart · start · stop"]
+        VER["7 · Verify<br/>running · healthy · stable"]
+        DB[("SQLite<br/>incidents · calls · audit · cost")]
+    end
+
+    subgraph Voice["🎙️ Voice channels"]
+        GEM["Gemini Live<br/>real-time speech"]
+        TEL["Asterisk / Twilio<br/>phone call"]
+        WEB["Web dashboard<br/>Dashboard · Voice · Phone · Incidents"]
+    end
+
+    OWNER(["👤 On-call engineer"])
+
+    API -- "die / oom / unhealthy" --> DET
+    DET --> INV --> POL
+    POL -- "call" --> TEL
+    TEL <--> OWNER
+    WEB <--> OWNER
+    TEL <--> CONV
+    WEB <--> CONV
+    CONV <--> GEM
+    CONV -- "tool request" --> GUARD
+    GUARD -- "approved" --> EXEC
+    GUARD -. "denied / unclear" .-> CONV
+    EXEC --> API
+    EXEC --> VER
+    VER -- "result" --> CONV
+    DET & INV & GUARD & EXEC & VER -.-> DB
 ```
-DOCKER FAILURE → INVESTIGATION → CALL → LIVE CONVERSATION
-              → APPROVAL (owner PIN for destructive actions) → RECOVERY → VERIFIED
-```
+
+> The model never executes anything itself: every action goes through the
+> Rust safety guard, needs explicit approval (owner PIN for destructive
+> actions), and is verified against Docker before success is reported.
 
 ## Quick start
 
