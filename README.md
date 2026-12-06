@@ -5,7 +5,7 @@
 Kiri VoiceOps is a voice-first operations agent written in Rust.
 1. It watches Docker and detects real failures.
 2. It investigates them from real container data, including the services they depend on.
-3. It phones the on-call engineer and talks with them in Kannada, English or both, including when they interrupt mid-sentence.
+3. It phones the on-call engineer and talks with them in whatever language they speak (Kannada, English, Hindi, mixed…), switching when they switch, including when they interrupt mid-sentence.
 4. It fixes the problem only with their explicit approval, then verifies the fix.
 
 ## Architecture flow
